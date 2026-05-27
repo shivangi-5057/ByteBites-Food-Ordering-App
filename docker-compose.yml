@@ -1,0 +1,73 @@
+services:
+
+  discovery-server:
+    build: ./discovery-server
+    container_name: discovery-server
+    ports:
+      - "8761:8761"
+    networks:
+      - food-network
+
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    environment:
+      - EUREKA_URL=http://discovery-server:8761/eureka
+    ports:
+      - "8081:8081"
+    depends_on:
+      - discovery-server
+    networks:
+      - food-network
+
+  restaurant-service:
+    build: ./restaurant-service
+    container_name: restaurant-service
+    environment:
+      - EUREKA_URL=http://discovery-server:8761/eureka
+      - REDIS_HOST=redis
+    ports:
+      - "8082:8082"
+    depends_on:
+      - discovery-server
+      - redis
+    networks:
+      - food-network
+
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    environment:
+      - EUREKA_URL=http://discovery-server:8761/eureka
+    ports:
+      - "8083:8083"
+    depends_on:
+      - discovery-server
+      - restaurant-service
+      - user-service
+    networks:
+      - food-network
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: api-gateway
+    environment:
+      - EUREKA_URL=http://discovery-server:8761/eureka
+    ports:
+      - "8080:8080"
+    depends_on:
+      - discovery-server
+    networks:
+      - food-network
+
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - food-network
+
+networks:
+  food-network:
+    driver: bridge
